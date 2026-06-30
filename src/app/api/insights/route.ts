@@ -1,37 +1,11 @@
-import { getMetaConfig, MetaConfigError, type MetaConfig } from "@/lib/meta/config";
-import { fetchInsights, MetaApiError } from "@/lib/meta/client";
-import { buildInsightsResponse } from "@/lib/meta/normalize";
+import { MetaConfigError } from "@/lib/meta/config";
+import { MetaApiError } from "@/lib/meta/client";
 import { createTtlCache } from "@/lib/cache";
 import type { InsightLevel, InsightsResponse } from "@/lib/meta/types";
+import { loadInsights } from "./loadInsights";
 
 const LEVELS: InsightLevel[] = ["account", "campaign", "adset", "ad"];
 const cache = createTtlCache<InsightsResponse>(5 * 60 * 1000);
-
-export interface LoadInsightsParams {
-  level: InsightLevel;
-  since: string;
-  until: string;
-  parentId?: string;
-}
-
-export interface LoadInsightsDeps {
-  getMetaConfig: () => MetaConfig;
-  fetchInsights: typeof fetchInsights;
-}
-
-const defaultDeps: LoadInsightsDeps = { getMetaConfig, fetchInsights };
-
-export async function loadInsights(
-  params: LoadInsightsParams,
-  deps: LoadInsightsDeps = defaultDeps,
-): Promise<InsightsResponse> {
-  const config = deps.getMetaConfig();
-  const raws = await deps.fetchInsights(
-    { level: params.level, since: params.since, until: params.until, parentId: params.parentId },
-    config,
-  );
-  return buildInsightsResponse(raws, params.level);
-}
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);

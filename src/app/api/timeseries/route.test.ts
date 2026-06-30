@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { GET, loadTimeSeries } from "./route";
+import { GET } from "./route";
+import { loadTimeSeries } from "./loadTimeSeries";
 
 function req(url: string): Request {
   return new Request(`http://localhost${url}`);

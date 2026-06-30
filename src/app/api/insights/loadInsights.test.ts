@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { loadInsights } from "./route";
+import { loadInsights } from "./loadInsights";
 
 const deps = {
   getMetaConfig: () => ({ accessToken: "t", adAccountId: "act_1", apiVersion: "v23.0" }),

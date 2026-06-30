@@ -1,34 +1,10 @@
-import { getMetaConfig, MetaConfigError, type MetaConfig } from "@/lib/meta/config";
-import { fetchInsights, MetaApiError } from "@/lib/meta/client";
-import { buildTimeSeries } from "@/lib/meta/normalize";
+import { MetaConfigError } from "@/lib/meta/config";
+import { MetaApiError } from "@/lib/meta/client";
 import { createTtlCache } from "@/lib/cache";
 import type { TimeSeriesResponse } from "@/lib/meta/types";
+import { loadTimeSeries } from "./loadTimeSeries";
 
 const cache = createTtlCache<TimeSeriesResponse>(5 * 60 * 1000);
-
-export interface LoadTimeSeriesParams {
-  since: string;
-  until: string;
-}
-
-export interface LoadTimeSeriesDeps {
-  getMetaConfig: () => MetaConfig;
-  fetchInsights: typeof fetchInsights;
-}
-
-const defaultDeps: LoadTimeSeriesDeps = { getMetaConfig, fetchInsights };
-
-export async function loadTimeSeries(
-  params: LoadTimeSeriesParams,
-  deps: LoadTimeSeriesDeps = defaultDeps,
-): Promise<TimeSeriesResponse> {
-  const config = deps.getMetaConfig();
-  const raws = await deps.fetchInsights(
-    { level: "account", since: params.since, until: params.until, timeIncrement: 1 },
-    config,
-  );
-  return buildTimeSeries(raws);
-}
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
