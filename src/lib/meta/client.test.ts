@@ -53,6 +53,22 @@ describe("buildInsightsUrl", () => {
     );
     expect(decodeURIComponent(url)).toContain('"field":"adset.id"');
   });
+
+  it("does not add filtering for account level even with a parentId", () => {
+    const url = buildInsightsUrl(
+      { level: "account", since: "2026-06-01", until: "2026-06-07", parentId: "p1" },
+      config,
+    );
+    expect(decodeURIComponent(url)).not.toContain("filtering");
+  });
+
+  it("does not add filtering for campaign level even with a parentId", () => {
+    const url = buildInsightsUrl(
+      { level: "campaign", since: "2026-06-01", until: "2026-06-07", parentId: "p1" },
+      config,
+    );
+    expect(decodeURIComponent(url)).not.toContain("filtering");
+  });
 });
 
 describe("fetchInsights", () => {
@@ -73,6 +89,17 @@ describe("fetchInsights", () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse({ error: { message: "Invalid token", code: 190 } }, false, 400),
     );
+    await expect(
+      fetchInsights(
+        { level: "campaign", since: "2026-06-01", until: "2026-06-07" },
+        config,
+        fetchImpl as unknown as typeof fetch,
+      ),
+    ).rejects.toBeInstanceOf(MetaApiError);
+  });
+
+  it("throws MetaApiError when fetchImpl rejects (network error)", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error("network down"));
     await expect(
       fetchInsights(
         { level: "campaign", since: "2026-06-01", until: "2026-06-07" },

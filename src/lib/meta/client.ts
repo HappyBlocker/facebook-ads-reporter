@@ -46,11 +46,11 @@ export function buildInsightsUrl(
     time_range: JSON.stringify({ since: params.since, until: params.until }),
     limit: "500",
   });
-  if (params.timeIncrement) {
+  if (params.timeIncrement !== undefined) {
     query.set("time_increment", String(params.timeIncrement));
   }
-  const filterField = params.parentId ? PARENT_FILTER_FIELD[params.level] : undefined;
-  if (filterField && params.parentId) {
+  const filterField = params.parentId !== undefined ? PARENT_FILTER_FIELD[params.level] : undefined;
+  if (filterField) {
     query.set(
       "filtering",
       JSON.stringify([
