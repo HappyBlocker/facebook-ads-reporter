@@ -44,6 +44,8 @@ describe("normalizeRow", () => {
     expect(row.name).toBe("My Acct");
     expect(row.spend).toBe(0);
     expect(row.ctr).toBe(0);
+    expect(row.cpc).toBe(0);
+    expect(row.roas).toBe(0);
   });
 });
 
@@ -73,6 +75,10 @@ describe("buildInsightsResponse", () => {
 });
 
 describe("buildTimeSeries", () => {
+  it("returns an empty points array for empty input", () => {
+    expect(buildTimeSeries([]).points).toEqual([]);
+  });
+
   it("produces one point per row keyed by date_start, sorted ascending", () => {
     const raws: RawInsight[] = [
       { date_start: "2026-06-02", spend: "20", impressions: "200", clicks: "10" },

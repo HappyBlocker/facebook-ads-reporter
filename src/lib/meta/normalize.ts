@@ -45,16 +45,25 @@ function withDerived(base: Omit<MetricRow, "ctr" | "cpc" | "roas">): MetricRow {
   };
 }
 
-export function normalizeRow(raw: RawInsight, level: InsightLevel): MetricRow {
+function toBaseMetrics(raw: RawInsight): Omit<MetricRow, "id" | "name"> {
   return withDerived({
-    id: (raw[ID_KEYS[level]] as string | undefined) ?? "",
-    name: (raw[NAME_KEYS[level]] as string | undefined) ?? "",
+    id: "",
+    name: "",
     spend: toNumber(raw.spend),
     impressions: toNumber(raw.impressions),
     clicks: toNumber(raw.clicks),
     conversions: sumPurchases(raw.actions),
     conversionValue: sumPurchases(raw.action_values),
   });
+}
+
+export function normalizeRow(raw: RawInsight, level: InsightLevel): MetricRow {
+  const { id: _id, name: _name, ...metrics } = toBaseMetrics(raw);
+  return {
+    id: (raw[ID_KEYS[level]] as string | undefined) ?? "",
+    name: (raw[NAME_KEYS[level]] as string | undefined) ?? "",
+    ...metrics,
+  };
 }
 
 export function buildInsightsResponse(
@@ -78,18 +87,8 @@ export function buildInsightsResponse(
 
 export function buildTimeSeries(raws: RawInsight[]): TimeSeriesResponse {
   const points: TimeSeriesPoint[] = raws.map((raw) => {
-    const row = normalizeRow(raw, "account");
-    return {
-      date: raw.date_start ?? "",
-      spend: row.spend,
-      impressions: row.impressions,
-      clicks: row.clicks,
-      conversions: row.conversions,
-      conversionValue: row.conversionValue,
-      ctr: row.ctr,
-      cpc: row.cpc,
-      roas: row.roas,
-    };
+    const { id: _id, name: _name, ...metrics } = toBaseMetrics(raw);
+    return { date: raw.date_start ?? "", ...metrics };
   });
   points.sort((a, b) => a.date.localeCompare(b.date));
   return { points };
