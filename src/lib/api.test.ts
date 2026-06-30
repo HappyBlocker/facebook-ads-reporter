@@ -18,6 +18,8 @@ describe("getInsights", () => {
     expect(calledUrl).toContain("/api/insights?");
     expect(calledUrl).toContain("level=adset");
     expect(calledUrl).toContain("parentId=c1");
+    expect(calledUrl).toContain("since=2026-06-01");
+    expect(calledUrl).toContain("until=2026-06-07");
   });
 
   it("throws with the server error message on failure", async () => {
