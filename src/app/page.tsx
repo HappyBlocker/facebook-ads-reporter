@@ -5,7 +5,7 @@ import DateRangePicker from "@/components/DateRangePicker";
 import KpiCards from "@/components/KpiCards";
 import BreakdownTable from "@/components/BreakdownTable";
 import TimeSeriesChart from "@/components/TimeSeriesChart";
-import { getInsights, getTimeSeries } from "@/lib/api";
+import { getInsights, getTimeSeries, ApiError } from "@/lib/api";
 import { presetRange, type DateRange } from "@/lib/dateRanges";
 import type {
   InsightLevel,
@@ -37,7 +37,7 @@ export default function DashboardPage() {
   const [stack, setStack] = useState<DrillFrame[]>([{ level: "campaign", parentName: "Tất cả chiến dịch" }]);
   const [insights, setInsights] = useState<InsightsResponse | null>(null);
   const [series, setSeries] = useState<TimeSeriesResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; kind?: string } | null>(null);
 
   const current = stack[stack.length - 1];
 
@@ -51,7 +51,7 @@ export default function DashboardPage() {
       setInsights(ins);
       setSeries(ts);
     } catch (e) {
-      setError((e as Error).message);
+      setError({ message: (e as Error).message, kind: e instanceof ApiError ? e.kind : undefined });
     }
   }, [current.level, current.parentId, range]);
 
@@ -72,11 +72,19 @@ export default function DashboardPage() {
       <h1>Báo cáo Meta Ads</h1>
       <DateRangePicker value={range} onChange={setRange} />
 
-      {error && (
-        <div style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca", borderRadius: 8, padding: 12, margin: "16px 0" }}>
-          Không tải được dữ liệu: {error}
+      {error?.kind === "config" ? (
+        <div style={{ background: "#fffbeb", color: "#92400e", border: "1px solid #fde68a", borderRadius: 8, padding: 16, margin: "16px 0" }}>
+          <strong>Chưa cấu hình kết nối Meta Ads.</strong>
+          <p style={{ margin: "8px 0 0" }}>
+            Hãy tạo file <code>.env.local</code> với <code>META_ACCESS_TOKEN</code> và <code>META_AD_ACCOUNT_ID</code> (xem <code>.env.example</code>), rồi tải lại trang.
+          </p>
+          <p style={{ margin: "8px 0 0", fontSize: 13, color: "#a16207" }}>{error.message}</p>
         </div>
-      )}
+      ) : error ? (
+        <div style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca", borderRadius: 8, padding: 12, margin: "16px 0" }}>
+          Không tải được dữ liệu: {error.message}
+        </div>
+      ) : null}
 
       {insights && (
         <section style={{ margin: "24px 0" }}>

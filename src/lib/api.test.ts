@@ -31,6 +31,15 @@ describe("getInsights", () => {
       ),
     ).rejects.toThrow("boom");
   });
+
+  it("throws an ApiError carrying the server kind discriminator", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      { ok: false, json: async () => ({ error: "boom", kind: "config" }) } as unknown as Response,
+    );
+    await expect(
+      getInsights({ level: "campaign", since: "2026-06-01", until: "2026-06-07" }, fetchImpl as unknown as typeof fetch),
+    ).rejects.toMatchObject({ kind: "config" });
+  });
 });
 
 describe("getTimeSeries", () => {

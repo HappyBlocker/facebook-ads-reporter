@@ -4,11 +4,21 @@ import type {
   TimeSeriesResponse,
 } from "@/lib/meta/types";
 
+export class ApiError extends Error {
+  constructor(message: string, public kind?: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function getJson<T>(url: string, fetchImpl: typeof fetch): Promise<T> {
   const res = await fetchImpl(url);
   const body = await res.json();
   if (!res.ok) {
-    throw new Error((body as { error?: string }).error ?? "Yêu cầu thất bại");
+    throw new ApiError(
+      (body as { error?: string }).error ?? "Yêu cầu thất bại",
+      (body as { kind?: string }).kind,
+    );
   }
   return body as T;
 }
