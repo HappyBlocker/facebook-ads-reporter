@@ -36,7 +36,16 @@ function sumPurchases(actions: RawAction[] | undefined): number {
     .reduce((sum, a) => sum + toNumber(a.value), 0);
 }
 
-function withDerived(base: Omit<MetricRow, "ctr" | "cpc" | "roas">): MetricRow {
+// The summable metric fields, before derived ratios are computed.
+type SummableMetrics = Pick<
+  MetricRow,
+  "spend" | "impressions" | "clicks" | "conversions" | "conversionValue"
+>;
+
+// Metric fields shared by MetricRow (minus id/name) and TimeSeriesPoint (minus date).
+type DerivedMetrics = Omit<MetricRow, "id" | "name">;
+
+function withDerived(base: SummableMetrics): DerivedMetrics {
   return {
     ...base,
     ctr: computeCtr(base.clicks, base.impressions),
@@ -45,10 +54,8 @@ function withDerived(base: Omit<MetricRow, "ctr" | "cpc" | "roas">): MetricRow {
   };
 }
 
-function toBaseMetrics(raw: RawInsight): Omit<MetricRow, "id" | "name"> {
+function toBaseMetrics(raw: RawInsight): DerivedMetrics {
   return withDerived({
-    id: "",
-    name: "",
     spend: toNumber(raw.spend),
     impressions: toNumber(raw.impressions),
     clicks: toNumber(raw.clicks),
@@ -58,11 +65,10 @@ function toBaseMetrics(raw: RawInsight): Omit<MetricRow, "id" | "name"> {
 }
 
 export function normalizeRow(raw: RawInsight, level: InsightLevel): MetricRow {
-  const { id: _id, name: _name, ...metrics } = toBaseMetrics(raw);
   return {
     id: (raw[ID_KEYS[level]] as string | undefined) ?? "",
     name: (raw[NAME_KEYS[level]] as string | undefined) ?? "",
-    ...metrics,
+    ...toBaseMetrics(raw),
   };
 }
 
@@ -81,15 +87,15 @@ export function buildInsightsResponse(
     }),
     { spend: 0, impressions: 0, clicks: 0, conversions: 0, conversionValue: 0 },
   );
-  const totals = withDerived({ id: "totals", name: "Totals", ...acc });
+  const totals: MetricRow = { id: "totals", name: "Totals", ...withDerived(acc) };
   return { rows, totals };
 }
 
 export function buildTimeSeries(raws: RawInsight[]): TimeSeriesResponse {
-  const points: TimeSeriesPoint[] = raws.map((raw) => {
-    const { id: _id, name: _name, ...metrics } = toBaseMetrics(raw);
-    return { date: raw.date_start ?? "", ...metrics };
-  });
+  const points: TimeSeriesPoint[] = raws.map((raw) => ({
+    date: raw.date_start ?? "",
+    ...toBaseMetrics(raw),
+  }));
   points.sort((a, b) => a.date.localeCompare(b.date));
   return { points };
 }
